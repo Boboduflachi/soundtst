@@ -470,12 +470,6 @@ audio { width: 100%; margin: 10px 0; height: 42px; }
 .review-pager .btn:disabled { opacity: .45; cursor: default; }
 .review-position { font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
 .review-stack .review-card { width: 100%; padding: 16px 20px; }
-.review-actions {
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding: 10px 2px 2px;
-  margin-top: 2px;
-}
 .review-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 2px; font-size: 0.88rem; }
 
 .dash-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
@@ -725,26 +719,6 @@ fieldset.card, section.card, legend[id], h2[id] { scroll-margin-top: 92px; }
   font-weight: 500;
 }
 
-/* Manual edit tools on review cards (flat console styling, matches .field) */
-.edit-tools {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #100e0d;
-  padding: 12px 14px;
-}
-.edit-tools summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--primary-soft);
-  cursor: pointer;
-}
 .lite-next-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lite-next-bar form { margin-left: auto; }
 .lite-map-table select, .lite-map-table input[type="text"] { width: 100%; }
@@ -890,52 +864,8 @@ fieldset.card, section.card, legend[id], h2[id] { scroll-margin-top: 92px; }
 }
 .wave-handle.end::after { background: #ffb020; }
 .wave-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffd166; pointer-events: none; }
-.wave-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 .wave-readout { margin-left: auto; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
-/* Review card top split: waveform + fine-tune take the left two card
-   columns; errors box and spectrum panel take the right card column.
-   Same 3-column fractions and 8px gap as .tool-groups so the fine-tune
-   slider's right edge lands exactly on the middle card's right edge. */
-.review-top-split {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 10px;
-  align-items: stretch;
-}
-.cell-wave { grid-column: 1 / span 2; grid-row: 1 / span 2; min-width: 0; display: flex; flex-direction: column; }
-.cell-wave .wave-wrap { flex: 1 0 auto; height: auto; min-height: 128px; }
-.cell-tune { grid-column: 1 / span 2; grid-row: 3; min-width: 0; }
-.cell-errors { grid-column: 3; grid-row: 1 / span 2; }
-.cell-spec { grid-column: 3; grid-row: 3; min-width: 0; }
-.spec-box {
-  display: flex;
-  gap: 6px;
-  align-items: stretch;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #100e0d;
-  padding: 6px;
-  box-sizing: border-box;
-}
-.spec-box .spec-canvas { border: 0; border-radius: 2px; }
-.eq-bands { display: flex; gap: 4px; }
-.eq-card .eq-band { flex: 1 1 0; width: auto; }
-.eq-card .eq-slider-wrap { height: 76px; }
-.eq-card .eq-vertical { width: 72px; }
-.eq-card .edit-note { margin: 6px 0 0; }
-@media (max-width: 1150px) {
-  .review-top-split { grid-template-columns: 1fr 1fr; }
-  .cell-wave { grid-column: 1 / span 2; grid-row: 1; }
-  .cell-errors { grid-column: 1; grid-row: 2; }
-  .cell-spec { grid-column: 2; grid-row: 2; }
-  .cell-tune { grid-column: 1 / span 2; grid-row: 3; }
-}
-@media (max-width: 680px) {
-  .review-top-split { grid-template-columns: 1fr; }
-  .cell-wave, .cell-tune, .cell-errors, .cell-spec { grid-column: 1; grid-row: auto; }
-}
 @media (max-width: 1150px) {
   .tool-groups { grid-template-columns: 1fr 1fr; }
 }
@@ -1189,3 +1119,118 @@ fieldset.card, section.card, legend[id], h2[id] { scroll-margin-top: 92px; }
 .col-btns .link-btn { font-size: 1rem; padding: 2px 8px; }
 .col-preview { margin: 0 0 14px; }
 .backend-group[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Review layout v3: site-colored info card with transport below it
+   top-left; errors box + spectrum/meter in the right column; tiny
+   action bar (fine-tune | approve/reject/reason | waveform buttons |
+   presets) above the panel; waveform inside the panel's top-middle
+   card. Same 3-column fractions and 8px gap as .tool-groups so bar
+   segments line up with the cards below.                            */
+/* ------------------------------------------------------------------ */
+.review-upper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+  align-items: start;
+}
+.cell-info { grid-column: 1; min-width: 0; display: flex; flex-direction: column; }
+.cell-right { grid-column: 3; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+.cell-right .errors-box { flex: 1 1 auto; min-height: 0; }
+.cell-right .spec-box { flex: none; }
+.info-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #171412;
+  padding: 8px 11px;
+}
+.info-card .review-head { justify-content: flex-start; gap: 8px; margin-bottom: 2px; }
+.info-card .review-head strong { overflow-wrap: anywhere; }
+.info-desc { margin: 3px 0 0; font-size: 0.85rem; line-height: 1.35; color: var(--muted); }
+.info-transport { margin-top: 8px; gap: 8px; }
+.info-transport .play-btn { min-width: 80px; padding: 6px 12px; }
+.edit-tools-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #171412;
+}
+.bar-tune {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+.bar-tune label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  margin: 0;
+}
+.bar-tune-slider { flex: 1 1 auto; min-width: 0; margin: 0; accent-color: var(--primary); }
+.bar-tune .tune-scale { display: none; }
+.edit-tools-bar .btn-approve, .edit-tools-bar .btn-reject {
+  padding: 6px 16px;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+}
+.bar-reason {
+  flex: 1 1 0;
+  min-width: 80px;
+  height: 28px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: #100e0d;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  box-sizing: border-box;
+}
+.bar-reason:focus { outline: none; border-color: var(--primary); }
+.bar-wavebtns { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.bar-wavebtns .btn { padding: 5px 9px; font-size: 0.72rem; display: inline-flex; align-items: center; }
+.bar-wavebtns .zoom-btn { min-width: 27px; justify-content: center; padding-left: 0; padding-right: 0; }
+.edit-tools-bar .preset-select { flex: none; height: 27px; }
+.edit-tools-bar .preset-reset { flex: none; padding: 5px 10px; font-size: 0.72rem; }
+.edit-tools-bar .tip { flex: none; }
+.tool-group.wave-card .wave-wrap { height: 92px; }
+.wave-card .wave-readout { display: block; margin: 4px 0 0; font-size: 0.78rem; }
+.wave-card .wave-shade { display: none; }
+.wave-handle { width: 18px; margin-left: -9px; z-index: 3; }
+.wave-handle::after { width: 5px; margin-left: -2.5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.wave-handle::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 13px; height: 11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--primary);
+}
+.wave-handle.end::before { background: #ffb020; }
+.wave-playhead { z-index: 2; }
+@media (max-width: 1150px) {
+  .edit-tools-bar { flex-wrap: wrap; }
+  .bar-tune { flex-basis: 220px; }
+}
+@media (max-width: 900px) {
+  .review-upper { grid-template-columns: 1fr; }
+  .cell-info, .cell-right { grid-column: 1; }
+  .bar-tune { flex-basis: 100%; }
+}

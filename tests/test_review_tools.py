@@ -137,7 +137,25 @@ def test_review_page_pager_and_tools_markup(data_dir):
     assert "data-wave-wrap" in page
     assert "data-trim-start-btn" in page
     assert "data-trim-end-btn" in page
-    assert 'name="edit_trim_start"' in page
+    assert 'name="edit_segments"' in page  # CUT model hidden field
+    assert 'name="edit_trim_start"' not in page
+    assert 'name="edit_trim_end"' not in page
+    # Layout v3: info card + transport top-left, errors/spectrum right
+    # column, tiny action bar, waveform inside the panel grid.
+    assert 'class="review-upper"' in page
+    assert 'class="info-card"' in page
+    assert 'class="cell-info"' in page
+    assert 'class="cell-right"' in page
+    assert 'class="edit-tools-bar"' in page
+    assert 'class="btn primary btn-approve"' in page
+    assert 'class="btn danger btn-reject"' in page
+    assert 'name="note"' in page  # reject-reason field lives on the bar
+    assert "data-cut" in page  # CUT button remade onto the bar
+    assert 'class="tool-group wave-card"' in page
+    assert "Auto-trim silence" in page  # trim checkbox folded into Fades
+    assert "Trim options" not in page  # ...and its old card is gone
+    assert '<details class="edit-tools"' not in page  # panel no longer collapses
+    assert 'class="form-row review-actions"' not in page  # approve/reject moved up
     # Slider tools (no number spinners for trim/EQ any more).
     assert 'name="edit_gate_threshold"' in page
     assert 'name="edit_noise_nr"' in page
@@ -147,7 +165,8 @@ def test_review_page_pager_and_tools_markup(data_dir):
     assert 'value="save"' in page  # ...with a save-current-as-preset entry
     assert "data-preset-reset" in page  # thin Reset button beside the dropdown
     assert "data-zoom-in" in page and "data-zoom-out" in page
-    assert page.count("tool-group bottom-card") >= 3  # compact bottom row: fades/trim/errors
+    # Compact bottom row: Fades + Dynamics only (2 per card x 2 stacked cards).
+    assert page.count("tool-group bottom-card") >= 2
     assert 'id="cmd-' in page  # trigger word sits compactly in the EQ panel
     assert "trigger-ctl" in page
     assert 'type="number" id="trimstart' not in page
@@ -225,9 +244,9 @@ def test_return_to_queue_route_from_all_submissions(data_dir):
 
 
 def test_errors_box_in_top_split_with_standalone_fallback(data_dir):
-    """Processing errors live in the errors box at the top-right of
-    the review card while one is on screen, and fall back to a compact
-    standalone card when the queue is empty."""
+    """Processing errors live in the errors box in the right column
+    of the review card while one is on screen, and fall back to a
+    compact standalone card when the queue is empty."""
     from fastapi.testclient import TestClient
 
     from app.main import app
@@ -241,7 +260,7 @@ def test_errors_box_in_top_split_with_standalone_fallback(data_dir):
     with TestClient(app, follow_redirects=False) as client:
         _admin_login(client)
         page = client.get("/admin").text
-        assert "errors-box cell-errors" in page
+        assert 'class="tool-group errors-box"' in page
         assert 'id="retry-form-' in page  # rack buttons link to hidden forms
         assert "errors-card" not in page  # no duplicate standalone card
         assert "brokensound" in page

@@ -626,8 +626,9 @@ def test_review_edit_tools_render(data_dir):
 
         _admin_login(client)
         dashboard = client.get("/admin")
-        assert "Edit tools" in dashboard.text
-        assert 'name="edit_trim_end"' in dashboard.text
+        assert "Fine-tune" in dashboard.text  # tiny bar above the panel
+        assert 'name="edit_segments"' in dashboard.text
+        assert 'name="edit_trim_end"' not in dashboard.text
 
         resp = client.post(
             "/admin/review",
@@ -635,7 +636,7 @@ def test_review_edit_tools_render(data_dir):
                 "csrf": _csrf_from(dashboard.text),
                 "submission_id": row["id"],
                 "action": "approve",
-                "edit_trim_end": "2",
+                "edit_segments": "[[0, 2]]",
                 "edit_eq_high": "3",
                 "edit_comp_enabled": "on",
                 "edit_comp_ratio": "4",
@@ -649,7 +650,7 @@ def test_review_edit_tools_render(data_dir):
     assert row["status"] == "approved"
     assert row["duration_seconds"] == pytest.approx(2.0, abs=0.6)
     edits = json.loads(row["edits_json"])
-    assert edits["trim_end"] == 2.0
+    assert edits["segments"] == [[0.0, 2.0]]
     assert edits["eq_high"] == 3.0
     assert edits["comp_enabled"] is True
     assert abs(row["loudness_lufs"] - (-23.0)) < 3

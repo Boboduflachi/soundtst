@@ -34,27 +34,8 @@
     <div class="review-stack">
   {% for s in pending %}
   <div class="card review-card"{% if not loop.first %} style="display:none;"{% endif %}>
-    <div class="review-head">
-      <strong>{{ s.name }}</strong> {% if s.is_backup %}<span class="badge">Backup</span>{% endif %}
-      <span class="badge {{ s.visibility }}">{{ s.visibility }}</span>
-      
-    </div>
-    <div class="review-meta muted">
-      <span>by <strong>{{ s.submitter }}</strong></span>
-      {% if s.created_at %}<span>· {{ s.created_at[:19].replace('T', ' ') }}</span>{% endif %}
-      {% if s.duration_seconds %}<span>· {{ '%.1f' % s.duration_seconds }}s</span>{% endif %}
-      {% if s.loudness_lufs %}<span>· {{ '%.1f' % s.loudness_lufs }} LUFS</span>{% endif %}
-    </div>
-    {% if s.description %}<p>{{ s.description }}</p>{% endif %}
     {% if s.file_url %}
       <audio preload="metadata" data-meter-audio src="{{ s.file_url }}" class="audio-hidden">Your browser cannot play this clip.</audio>
-      <div class="transport-row">
-        <button type="button" class="btn play-btn" data-play-toggle aria-label="Play or pause">&#9654; Play</button>
-        <button type="button" class="btn btn-sm" data-restart title="Back to trim start" aria-label="Back to trim start">&#9198;</button>
-        <span class="time-readout muted" data-time-readout>0:00.0 / 0:00.0</span>
-        <label class="radio-inline loop-toggle" title="Loop the trimmed range while you tweak the EQ and tools"><input type="checkbox" data-loop-trim> Loop</label>
-        <span class="meter-readout muted" data-meter-readout>Press play.{% if s.loudness_lufs %} Stored: {{ '%.1f' % s.loudness_lufs }} LUFS.{% endif %}</span>
-      </div>
     {% endif %}
     {% if s.error %}
       <p class="error-callout">⚠ {{ s.error }}</p>
@@ -64,32 +45,38 @@
       <input type="hidden" name="submission_id" value="{{ s.id }}">
 
       {% if s.file_url and settings.edit_tools_enabled == 'true' %}
-      <input type="hidden" id="trimstart-{{ s.id }}" name="edit_trim_start" value="0">
-      <input type="hidden" id="trimend-{{ s.id }}" name="edit_trim_end" value="">
+      <input type="hidden" id="segments-{{ s.id }}" name="edit_segments" value="">
       {% endif %}
       {% if s.file_url or errored %}
-      <div class="review-top-split">
-        {% if s.file_url and settings.edit_tools_enabled == 'true' %}
-      <div class="wave-block cell-wave">
-        <div class="wave-wrap" data-wave-wrap>
-          <canvas class="wave-canvas" data-wave aria-label="Waveform: click to seek, drag the handles to trim"></canvas>
-          <div class="wave-handle" data-handle-start title="Drag to move the trim start"></div>
-          <div class="wave-handle end" data-handle-end title="Drag to move the trim end"></div>
-          <div class="wave-playhead" data-playhead></div>
+      <div class="review-upper">
+        {% if s.file_url %}
+        <div class="cell-info">
+          <div class="info-card">
+            <div class="review-head">
+              <strong>{{ s.name }}</strong> {% if s.is_backup %}<span class="badge">Backup</span>{% endif %}
+              <span class="badge {{ s.visibility }}">{{ s.visibility }}</span>
+      
+            </div>
+            <div class="review-meta muted">
+              <span>by <strong>{{ s.submitter }}</strong></span>
+              {% if s.created_at %}<span>· {{ s.created_at[:19].replace('T', ' ') }}</span>{% endif %}
+              {% if s.duration_seconds %}<span>· {{ '%.1f' % s.duration_seconds }}s</span>{% endif %}
+              {% if s.loudness_lufs %}<span>· {{ '%.1f' % s.loudness_lufs }} LUFS</span>{% endif %}
+            </div>
+            {% if s.description %}<p class="info-desc">{{ s.description }}</p>{% endif %}
+          </div>
+          <div class="transport-row info-transport">
+            <button type="button" class="btn play-btn" data-play-toggle aria-label="Play or pause">&#9654; Play</button>
+            <button type="button" class="btn btn-sm" data-restart title="Back to start" aria-label="Back to start">&#9198;</button>
+            <span class="time-readout muted" data-time-readout>0:00.0 / 0:00.0</span>
+            <label class="radio-inline loop-toggle" title="Loop the highlighted section (or the whole kept clip) while you tweak"><input type="checkbox" data-loop-trim> Loop</label>
+            <span class="meter-readout muted" data-meter-readout>Press play.{% if s.loudness_lufs %} Stored: {{ '%.1f' % s.loudness_lufs }} LUFS.{% endif %}</span>
+          </div>
         </div>
-        <div class="wave-actions">
-          <button type="button" class="btn btn-sm" data-trim-start-btn>&#9986; In at playhead</button>
-          <button type="button" class="btn btn-sm" data-trim-end-btn>&#9986; Out at playhead</button>
-          <button type="button" class="btn btn-sm" data-play-trim>&#9654; Play trim</button>
-          <button type="button" class="btn btn-sm" data-trim-reset>Reset</button>
-          <button type="button" class="btn btn-sm" data-zoom-in title="Zoom the waveform in (mouse-wheel over the waveform works too)">+ Zoom</button>
-          <button type="button" class="btn btn-sm" data-zoom-out title="Zoom the waveform out">− Zoom</button>
-          <span class="muted wave-readout" data-trim-readout></span>
-        </div>
-      </div>
         {% endif %}
-        {% if errored %}
-          <div class="tool-group errors-box cell-errors">
+        <div class="cell-right">
+          {% if errored %}
+          <div class="tool-group errors-box">
             <h4>Processing errors <span class="count-badge">{{ errored|length }}</span></h4>
             <div class="errors-list">
               {% for e in errored %}
@@ -105,26 +92,40 @@
               {% endfor %}
             </div>
           </div>
-        {% endif %}
-        {% if s.file_url %}
-      <div class="tune-row cell-tune">
-        <label for="gain-{{ s.id }}">Fine-tune loudness <span class="gain-val" data-gain-val>+0.0 dB</span></label>
-        <input type="range" class="gain-slider" id="gain-{{ s.id }}" name="gain_db"
-               min="-12" max="12" step="0.5" value="0"
-               title="Preview louder/quieter now; the adjustment is baked into the file when you approve">
-        <span class="muted tune-scale"><span>-12 dB quieter</span><span>louder +12 dB</span></span>
-      </div>
+          {% endif %}
+          {% if s.file_url %}
         <div class="spec-box cell-spec" aria-label="Spectrum analyzer and level meter">
           <canvas class="spec-canvas" data-spectrum aria-hidden="true"></canvas>
           <div class="vumeter" aria-hidden="true"><div class="vumeter-fill" data-meter></div><div class="vumeter-peak" data-meter-peak></div></div>
         </div>
-        {% endif %}
+          {% endif %}
+        </div>
       </div>
       {% endif %}
 
       {% if s.file_url and settings.edit_tools_enabled == 'true' %}
-      <details class="edit-tools" open>
-        <summary>Edit tools — filters &amp; trigger · dynamics · 5-band EQ · fades &amp; speed · trim · noise &amp; gate <select class="preset-select" data-preset-select aria-label="Apply a preset" title="Apply a preset"><option value="">Presets…</option><option value="voice">Clean voice</option><option value="denoise">De-noise</option><option value="gate">Gate hiss</option><option value="save">Save current as preset…</option></select> <button type="button" class="btn btn-sm preset-reset" data-preset-reset title="Reset all editing tools to their defaults">Reset</button> <span class="tip" tabindex="0" data-tip="Applied at approval from the preserved original; final loudness normalization always runs last. Sliders preview live in the browser (noise reduction renders at approval only)." aria-label="About edit tools: applied at approval from the preserved original; loudness normalization runs last.">?</span></summary>
+      <div class="edit-tools-bar">
+        <div class="tune-row bar-tune">
+          <label for="gain-{{ s.id }}">Fine-tune <span class="gain-val" data-gain-val>+0.0 dB</span></label>
+          <input type="range" class="gain-slider bar-tune-slider" id="gain-{{ s.id }}" name="gain_db"
+                 min="-12" max="12" step="0.5" value="0"
+                 title="Preview louder/quieter now; the adjustment is baked into the file when you approve">
+          <span class="muted tune-scale"><span>-12</span><span>+12</span></span>
+        </div>
+        <button class="btn primary btn-approve" name="action" value="approve" type="submit">Approve</button>
+        <button class="btn danger btn-reject" name="action" value="reject" type="submit">Reject</button>
+        <input type="text" class="bar-reason" name="note" placeholder="Reject reason (shown to the submitter)" maxlength="200" title="If you reject, this reason is shown to the submitter as a popup on their next visit (Twitch sign-in required for the popup)">
+        <div class="bar-wavebtns">
+          <button type="button" class="btn btn-sm primary btn-cut" data-cut title="Remove the highlighted section and glue the rest together">&#9986; CUT</button>
+          <button type="button" class="btn btn-sm" data-trim-start-btn title="In at playhead">&#9986; In</button>
+          <button type="button" class="btn btn-sm" data-trim-end-btn title="Out at playhead">&#9986; Out</button>
+          <button type="button" class="btn btn-sm" data-play-trim title="Play selection">&#9654; Play</button>
+          <button type="button" class="btn btn-sm" data-trim-reset>Reset</button>
+          <button type="button" class="btn btn-sm zoom-btn" data-zoom-in aria-label="Zoom waveform in" title="Zoom the waveform in (mouse-wheel over the waveform works too)">+</button>
+          <button type="button" class="btn btn-sm zoom-btn" data-zoom-out aria-label="Zoom waveform out" title="Zoom the waveform out">-</button>
+        </div>
+        <select class="preset-select" data-preset-select aria-label="Apply a preset" title="Apply a preset"><option value="">Presets…</option><option value="voice">Clean voice</option><option value="denoise">De-noise</option><option value="gate">Gate hiss</option><option value="save">Save current as preset…</option></select> <button type="button" class="btn btn-sm preset-reset" data-preset-reset title="Reset all editing tools to their defaults">Reset</button> <span class="tip" tabindex="0" data-tip="Applied at approval from the preserved original; final loudness normalization always runs last. Sliders preview live in the browser (noise reduction renders at approval only)." aria-label="About edit tools: applied at approval from the preserved original; loudness normalization runs last.">?</span>
+      </div>
 
         <div class="tool-groups">
           <div class="tool-group">
@@ -149,37 +150,15 @@
             </div>
           </div>
 
-          <div class="tool-group">
-            <h4>Dynamics</h4>
-            <div class="edit-checks">
-              <label class="radio-inline"><input type="checkbox" name="edit_comp_enabled" data-edit-preview> Compression</label>
-              <label class="radio-inline"><input type="checkbox" name="edit_limiter_enabled" data-edit-preview> Limiter</label>
+          <div class="tool-group wave-card">
+            <h4>Waveform</h4>
+            <div class="wave-wrap" data-wave-wrap>
+              <canvas class="wave-canvas" data-wave aria-label="Waveform: click to seek, drag to highlight a section, drag the side handles to adjust the highlight, CUT removes it"></canvas>
+              <div class="wave-handle" data-handle-start title="Drag to move the highlight start"></div>
+              <div class="wave-handle end" data-handle-end title="Drag to move the highlight end"></div>
+              <div class="wave-playhead" data-playhead></div>
             </div>
-            <div class="ctl">
-              <label for="compthr-{{ s.id }}">Threshold</label>
-              <input type="range" id="compthr-{{ s.id }}" name="edit_comp_threshold" min="-60" max="0" step="1" value="-18" data-edit-preview data-signed="1" data-unit=" dB" title="Sounds louder than this get pushed down (compression on)">
-              <span class="ctl-val" data-val-for="compthr-{{ s.id }}"></span>
-            </div>
-            <div class="ctl">
-              <label for="compratio-{{ s.id }}">Ratio</label>
-              <input type="range" id="compratio-{{ s.id }}" name="edit_comp_ratio" min="1" max="20" step="0.5" value="3" data-edit-preview data-decimals="1" data-unit=":1" title="3:1 gentle, 10:1 heavy">
-              <span class="ctl-val" data-val-for="compratio-{{ s.id }}"></span>
-            </div>
-            <div class="ctl">
-              <label for="combatt-{{ s.id }}">Attack</label>
-              <input type="range" id="combatt-{{ s.id }}" name="edit_comp_attack" min="0" max="1000" step="1" value="20" data-edit-preview data-unit=" ms" title="How fast compression reacts">
-              <span class="ctl-val" data-val-for="combatt-{{ s.id }}"></span>
-            </div>
-            <div class="ctl">
-              <label for="comprel-{{ s.id }}">Release</label>
-              <input type="range" id="comprel-{{ s.id }}" name="edit_comp_release" min="0" max="5000" step="10" value="200" data-edit-preview data-unit=" ms" title="How fast compression lets go">
-              <span class="ctl-val" data-val-for="comprel-{{ s.id }}"></span>
-            </div>
-            <div class="ctl">
-              <label for="limceil-{{ s.id }}">Limiter ceiling</label>
-              <input type="range" id="limceil-{{ s.id }}" name="edit_limiter_ceiling" min="-12" max="0" step="0.1" value="-1.5" data-signed="1" data-decimals="1" data-unit=" dB" title="Hard peak cap in dBFS (limiter on). Loudnorm enforces its own ceiling too.">
-              <span class="ctl-val" data-val-for="limceil-{{ s.id }}"></span>
-            </div>
+            <span class="muted wave-readout" data-trim-readout></span>
           </div>
 
           <div class="tool-group eq-card">
@@ -213,16 +192,43 @@
               <input type="range" id="speedctl-{{ s.id }}" name="edit_speed" min="0.5" max="2" step="0.01" value="1" data-edit-preview data-prefix="&times;" data-decimals="2" title="Playback speed, pitch preserved (0.50×–2.00×)">
               <span class="ctl-val" data-val-for="speedctl-{{ s.id }}"></span>
             </div>
+            <div class="edit-checks">
+              <label class="radio-inline"><input type="checkbox" name="edit_silence_trim"> Auto-trim silence</label>
+            </div>
           </div>
 
           <div class="tool-group bottom-card">
-            <h4>Trim options</h4>
-            <div class="edit-checks stacked">
-              <label class="radio-inline"><input type="checkbox" name="edit_silence_trim"> Trim leading/trailing silence</label>
+            <h4>Dynamics</h4>
+            <div class="edit-checks">
+              <label class="radio-inline"><input type="checkbox" name="edit_comp_enabled" data-edit-preview> Compression</label>
+              <label class="radio-inline"><input type="checkbox" name="edit_limiter_enabled" data-edit-preview> Limiter</label>
             </div>
-            <p class="edit-note">Drag the waveform body to slide, handles to resize, click to seek. Silence trim runs at render. (Loop playback is the toggle beside Play.)</p>
+            <div class="ctl">
+              <label for="compthr-{{ s.id }}">Threshold</label>
+              <input type="range" id="compthr-{{ s.id }}" name="edit_comp_threshold" min="-60" max="0" step="1" value="-18" data-edit-preview data-signed="1" data-unit=" dB" title="Sounds louder than this get pushed down (compression on)">
+              <span class="ctl-val" data-val-for="compthr-{{ s.id }}"></span>
+            </div>
+            <div class="ctl">
+              <label for="compratio-{{ s.id }}">Ratio</label>
+              <input type="range" id="compratio-{{ s.id }}" name="edit_comp_ratio" min="1" max="20" step="0.5" value="3" data-edit-preview data-decimals="1" data-unit=":1" title="3:1 gentle, 10:1 heavy">
+              <span class="ctl-val" data-val-for="compratio-{{ s.id }}"></span>
+            </div>
+            <div class="ctl">
+              <label for="combatt-{{ s.id }}">Attack</label>
+              <input type="range" id="combatt-{{ s.id }}" name="edit_comp_attack" min="0" max="1000" step="1" value="20" data-edit-preview data-unit=" ms" title="How fast compression reacts">
+              <span class="ctl-val" data-val-for="combatt-{{ s.id }}"></span>
+            </div>
+            <div class="ctl">
+              <label for="comprel-{{ s.id }}">Release</label>
+              <input type="range" id="comprel-{{ s.id }}" name="edit_comp_release" min="0" max="5000" step="10" value="200" data-edit-preview data-unit=" ms" title="How fast compression lets go">
+              <span class="ctl-val" data-val-for="comprel-{{ s.id }}"></span>
+            </div>
+            <div class="ctl">
+              <label for="limceil-{{ s.id }}">Limiter ceiling</label>
+              <input type="range" id="limceil-{{ s.id }}" name="edit_limiter_ceiling" min="-12" max="0" step="0.1" value="-1.5" data-signed="1" data-decimals="1" data-unit=" dB" title="Hard peak cap in dBFS (limiter on). Loudnorm enforces its own ceiling too.">
+              <span class="ctl-val" data-val-for="limceil-{{ s.id }}"></span>
+            </div>
           </div>
-
 
           <div class="tool-group">
             <h4>Noise &amp; gate</h4>
@@ -264,13 +270,7 @@
 
         </div>
         <p class="edit-note">Everything renders at approval from the preserved original (nothing is baked in until then, and re-editing later starts from the original again). Final loudness normalization always runs last.</p>
-      </details>
       {% endif %}
-      <div class="form-row review-actions">
-        <button class="btn primary" name="action" value="approve" type="submit">Approve</button>
-        <input type="text" name="note" placeholder="Reject reason (shown to the submitter)" maxlength="200" title="If you reject, this reason is shown to the submitter as a popup on their next visit (Twitch sign-in required for the popup)">
-        <button class="btn danger" name="action" value="reject" type="submit">Reject</button>
-      </div>
     </form>
     {% if errored and modules.module_review %}
     {% for e in errored %}
@@ -416,8 +416,7 @@
     var handleEnd = card.querySelector("[data-handle-end]");
     var playheadEl = card.querySelector("[data-playhead]");
     var trimReadout = card.querySelector("[data-trim-readout]");
-    var trimStartInput = card.querySelector('[name="edit_trim_start"]');
-    var trimEndInput = card.querySelector('[name="edit_trim_end"]');
+    var segmentsInput = card.querySelector('[name="edit_segments"]');
     var specCanvas = card.querySelector("[data-spectrum]");
     var meterPeakEl = card.querySelector("[data-meter-peak]");
     var playToggle = card.querySelector("[data-play-toggle]");
@@ -426,6 +425,9 @@
     var loopTrim = card.querySelector("[data-loop-trim]");
     var peakHold = 0;
     var waveMin = null, waveMax = null, waveRequested = false, waveDuration = 0;
+    var segments = null; // kept source ranges [[s,e],...]; null = uncut clip
+    var sel = null; // highlighted source range [s,e]; null = whole kept clip
+    var playRange = null; // one-shot Play-selection range [s,e]
 
     function editInput(name) { return card.querySelector('[name="edit_' + name + '"]'); }
     function editVal(name, fallback) {
@@ -442,10 +444,178 @@
       return Math.max(0.5, Math.min(2, v || 1));
     }
     function dur() { return waveDuration || audio.duration || 0; }
-    function trimStart() { return Math.max(0, editVal("trim_start", 0)); }
-    function trimEnd() {
-      var v = editVal("trim_end", NaN);
-      return (!isNaN(v) && v > 0) ? v : dur();
+    function segLen(pseg) {
+      var d = dur();
+      var e = d ? Math.min(pseg[1], d) : pseg[1];
+      if (!isFinite(e)) e = d || pseg[0];
+      return Math.max(0, e - pseg[0]);
+    }
+    function clampSegs(list) {
+      var d = dur();
+      var out = [];
+      (list || []).forEach(function (pseg) {
+        var s0 = Math.max(0, pseg[0] || 0);
+        var e0 = d ? Math.min(pseg[1], d) : pseg[1];
+        if (e0 > s0) out.push([s0, e0]);
+      });
+      out.sort(function (a, b) { return a[0] - b[0]; });
+      return out;
+    }
+    function ensureSegments() {
+      if (!segments) {
+        var d = dur();
+        segments = [[0, d || 1e9]];
+      }
+      segments = clampSegs(segments);
+      if (!segments.length) segments = [[0, dur() || 1e9]];
+    }
+    function keptDur() {
+      ensureSegments();
+      var t = 0;
+      segments.forEach(function (pseg) { t += segLen(pseg); });
+      return t;
+    }
+    function dispToSrc(dt) {
+      ensureSegments();
+      var acc = 0;
+      for (var i = 0; i < segments.length; i++) {
+        var L = segLen(segments[i]);
+        if (dt <= acc + L || i === segments.length - 1) {
+          return segments[i][0] + Math.max(0, Math.min(L, dt - acc));
+        }
+        acc += L;
+      }
+      return segments[segments.length - 1][0];
+    }
+    function srcToDisp(st) {
+      ensureSegments();
+      var acc = 0;
+      for (var i = 0; i < segments.length; i++) {
+        var s0 = segments[i][0], L = segLen(segments[i]);
+        if (st <= s0) return acc;
+        if (st < s0 + L) return acc + (st - s0);
+        acc += L;
+      }
+      return acc;
+    }
+    function inKept(st) {
+      ensureSegments();
+      for (var i = 0; i < segments.length; i++) {
+        if (st >= segments[i][0] - 0.001 && st <= segments[i][0] + segLen(segments[i]) + 0.001) return true;
+      }
+      return false;
+    }
+    function nextSegStart(st) {
+      ensureSegments();
+      for (var i = 0; i < segments.length; i++) {
+        if (segments[i][0] > st + 0.001) return segments[i][0];
+      }
+      return null;
+    }
+    function selRange() {
+      ensureSegments();
+      var last = segments[segments.length - 1];
+      var full = [segments[0][0], last[0] + segLen(last)];
+      if (!sel) return full;
+      var lo = Math.min(sel[0], sel[1]), hi = Math.max(sel[0], sel[1]);
+      var a = Math.max(0, lo);
+      var b = dur() ? Math.min(hi, dur()) : hi;
+      if (b - a < 0.05) return full;
+      return [a, b];
+    }
+    function selIsFull() {
+      if (!sel) return true;
+      ensureSegments();
+      var r = selRange();
+      return srcToDisp(r[1]) >= keptDur() - 0.01 && r[0] <= segments[0][0] + 0.01;
+    }
+    function loopStartSrc() {
+      var r = selRange();
+      return selIsFull() ? segments[0][0] : r[0];
+    }
+    function loopEndSrc() {
+      var r = selRange();
+      var last = segments[segments.length - 1];
+      return selIsFull() ? last[0] + segLen(last) : r[1];
+    }
+    function writeSegments() {
+      if (!segmentsInput) return;
+      ensureSegments();
+      var d = dur();
+      var full = segments.length === 1 && segments[0][0] <= 0.001 && (!d || segLen(segments[0]) >= d - 0.01);
+      segmentsInput.value = full ? "" : JSON.stringify(segments.map(function (pseg) {
+        return [Math.round(pseg[0] * 100) / 100, Math.round((pseg[0] + segLen(pseg)) * 100) / 100];
+      }));
+    }
+    function setSelStart(sec) {
+      var r = selRange();
+      var v = Math.max(0, Math.min(sec, r[1] - 0.05));
+      sel = [v, r[1]];
+      layoutWave();
+      drawWave();
+    }
+    function setSelEnd(sec) {
+      var r = selRange();
+      var d = dur();
+      var v = Math.max(r[0] + 0.05, Math.min(sec, d || sec));
+      sel = [r[0], v];
+      layoutWave();
+      drawWave();
+    }
+    function doCut() {
+      if (selIsFull()) {
+        if (trimReadout) trimReadout.textContent = "Highlight a section first, then CUT";
+        return;
+      }
+      var r = selRange();
+      ensureSegments();
+      var out = [];
+      segments.forEach(function (pseg) {
+        var e0 = pseg[0] + segLen(pseg);
+        if (r[1] <= pseg[0] || r[0] >= e0) { out.push(pseg); return; }
+        if (r[0] > pseg[0]) out.push([pseg[0], r[0]]);
+        if (r[1] < e0) out.push([r[1], e0]);
+      });
+      out = clampSegs(out);
+      if (!out.length) {
+        if (trimReadout) trimReadout.textContent = "That would cut everything - nothing left";
+        return;
+      }
+      segments = out;
+      sel = null;
+      playRange = null;
+      zoomView = null;
+      writeSegments();
+      if (!audio.paused && !inKept(audio.currentTime || 0)) {
+        var ns = nextSegStart(audio.currentTime || 0);
+        if (ns !== null) { try { audio.currentTime = ns; } catch (e) { /* seek not ready */ } }
+      }
+      layoutWave();
+      drawWave();
+    }
+    function enforcePlayback() {
+      if (!audio || audio.paused) return;
+      var nowT = audio.currentTime || 0;
+      var loopOn = !!(loopTrim && loopTrim.checked);
+      function seekTo(t) { try { audio.currentTime = t; } catch (e) { /* seek not ready */ } }
+      if (!inKept(nowT)) {
+        var ns = nextSegStart(nowT);
+        if (ns !== null) seekTo(ns);
+        else if (loopOn) seekTo(loopStartSrc());
+        else { playRange = null; audio.pause(); }
+        return;
+      }
+      if (playRange) {
+        if (nowT >= playRange[1] - 0.03) {
+          if (loopOn) seekTo(playRange[0]);
+          else { playRange = null; audio.pause(); }
+        }
+        return;
+      }
+      if (loopOn) {
+        var le = loopEndSrc(), ls2 = loopStartSrc();
+        if (le > ls2 && nowT >= le - 0.03) seekTo(ls2);
+      }
     }
     function sliderDb() {
       var v = slider ? parseFloat(slider.value) : 0;
@@ -508,11 +678,12 @@
     }
     function fadeFactor() {
       var f = 1, now = audio.currentTime || 0;
-      var pos = now - trimStart();
+      var pos = srcToDisp(now);
+      var kd = keptDur() || pos;
       var fi = editVal("fade_in_ms", 0) / 1000;
       if (fi > 0 && pos < fi) f *= Math.max(0, Math.min(1, pos / fi));
       var fo = editVal("fade_out_ms", 0) / 1000;
-      var remaining = trimEnd() - now;
+      var remaining = kd - pos;
       if (fo > 0 && remaining < fo) f *= Math.max(0, Math.min(1, remaining / fo));
       return f;
     }
@@ -559,23 +730,18 @@
     function fmtSec(v) { return v.toFixed(2) + "s"; }
     var zoomView = null;
     function viewRange() {
+      var kd = keptDur();
+      if (!(kd > 0)) kd = dur() || 1;
       if (zoomView && zoomView[1] > zoomView[0]) {
         var zs = Math.max(0, zoomView[0]);
-        var ze = zoomView[1];
-        var d0 = dur();
-        if (d0 && ze > d0) ze = d0;
+        var ze = Math.min(kd, zoomView[1]);
         if (ze > zs) return [zs, ze];
       }
-      var ts = trimStart();
-      var te = trimEnd();
-      var d = dur();
-      if (!te || te <= ts) te = d || ts;
-      if (d && te > d) te = d;
-      if (te <= ts) te = ts + 0.001;
-      return [ts, te];
+      if (zoomView) zoomView = null;
+      return [0, kd];
     }
     function applyZoom(factor, centerSec) {
-      var d = dur();
+      var d = keptDur() || dur();
       if (!d) return;
       var vr = viewRange();
       var span = vr[1] - vr[0];
@@ -599,7 +765,7 @@
       var vr = viewRange();
       var span = vr[1] - vr[0];
       if (!span) return;
-      var pct = Math.min(100, Math.max(0, ((audio.currentTime || 0) - vr[0]) / span * 100));
+      var pct = Math.min(100, Math.max(0, (srcToDisp(audio.currentTime || 0) - vr[0]) / span * 100));
       playheadEl.style.left = pct + "%";
     }
     function layoutWave() {
@@ -609,16 +775,17 @@
         if (trimReadout) trimReadout.textContent = "";
         return;
       }
-      var ts = trimStart(), te = trimEnd();
-      if (shadeL) { shadeL.style.left = "0%"; shadeL.style.width = (ts / d * 100) + "%"; }
-      if (shadeR) { shadeR.style.left = (te / d * 100) + "%"; shadeR.style.width = Math.max(0, (1 - te / d) * 100) + "%"; }
+      ensureSegments();
       var vr2 = viewRange();
       var span2 = Math.max(0.001, vr2[1] - vr2[0]);
-      if (handleStart) handleStart.style.left = ((ts - vr2[0]) / span2 * 100) + "%";
-      if (handleEnd) handleEnd.style.left = ((te - vr2[0]) / span2 * 100) + "%";
+      var sr = selRange();
+      if (handleStart) handleStart.style.left = ((srcToDisp(sr[0]) - vr2[0]) / span2 * 100) + "%";
+      if (handleEnd) handleEnd.style.left = ((srcToDisp(sr[1]) - vr2[0]) / span2 * 100) + "%";
       updatePlayhead();
       if (trimReadout) {
-        trimReadout.textContent = "In " + fmtSec(ts) + " · Out " + fmtSec(te) + " · " + fmtSec(Math.max(0, te - ts)) + " selected";
+        trimReadout.textContent = selIsFull()
+          ? "Full clip - " + fmtSec(keptDur()) + " kept"
+          : "Highlight " + fmtSec(sr[0]) + "-" + fmtSec(sr[1]) + " - " + fmtSec(sr[1] - sr[0]) + " - clip " + fmtSec(keptDur());
       }
     }
     function drawWave() {
@@ -640,13 +807,13 @@
       function wavePath() {
         g.beginPath();
         for (var x = 0; x <= w; x += 2) {
-          var t = vs + (x / w) * (ve - vs);
+          var t = dispToSrc(vs + (x / w) * (ve - vs));
           var idx = Math.min(n - 1, Math.max(0, Math.floor(t / d * n)));
           var y = mid - waveMax[idx] * (mid - 3);
           if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
         }
         for (var x2 = w; x2 >= 0; x2 -= 2) {
-          var t2 = vs + (x2 / w) * (ve - vs);
+          var t2 = dispToSrc(vs + (x2 / w) * (ve - vs));
           var idx2 = Math.min(n - 1, Math.max(0, Math.floor(t2 / d * n)));
           g.lineTo(x2, mid - waveMin[idx2] * (mid - 3));
         }
@@ -655,7 +822,7 @@
       wavePath();
       g.fillStyle = "#8a7156";
       g.fill();
-      var px = Math.min(w, Math.max(0, (audio.currentTime - vs) / (ve - vs) * w));
+      var px = Math.min(w, Math.max(0, (srcToDisp(audio.currentTime || 0) - vs) / (ve - vs) * w));
       if (px > 0) {
         g.save();
         g.beginPath(); g.rect(0, 0, px, h); g.clip();
@@ -664,11 +831,14 @@
         g.fill();
         g.restore();
       }
-      var tsx = (trimStart() - vs) / (ve - vs) * w;
-      var tex = (trimEnd() - vs) / (ve - vs) * w;
+      var sr2 = selRange();
+      var tsx = (srcToDisp(sr2[0]) - vs) / (ve - vs) * w;
+      var tex = (srcToDisp(sr2[1]) - vs) / (ve - vs) * w;
       g.fillStyle = "rgba(6,4,3,0.55)";
       if (tsx > 0) g.fillRect(0, 0, Math.min(w, tsx), h);
       if (tex < w) g.fillRect(Math.max(0, tex), 0, w - Math.max(0, tex), h);
+      g.fillStyle = "rgba(255,209,102,0.16)";
+      g.fillRect(Math.max(0, tsx), 0, Math.min(w, tex) - Math.max(0, tsx), h);
       g.fillStyle = "#ffd166";
       g.fillRect(px - 1, 0, 2, h);
     }
@@ -724,25 +894,10 @@
         })
         .catch(fail);
     }
-    function setTrimStart(sec) {
-      sec = Math.max(0, sec);
-      var te = trimEnd();
-      if (sec > te - 0.05) sec = Math.max(0, te - 0.05);
-      if (trimStartInput) trimStartInput.value = sec.toFixed(2);
-      layoutWave();
-    }
-    function setTrimEnd(sec) {
-      var d = dur();
-      sec = Math.min(d, sec);
-      var ts = trimStart();
-      if (sec < ts + 0.05) sec = Math.min(d, ts + 0.05);
-      if (trimEndInput) trimEndInput.value = sec.toFixed(2);
-      layoutWave();
-    }
     if (waveWrap) {
       var dragMode = null;
       var dragView = null;
-      var dragStartX = 0, dragOrigStart = 0, dragOrigEnd = 0, dragMoved = false;
+      var dragStartX = 0, dragStartDisp = 0, dragMoved = false;
       function timeFromEvent(e) {
         var r = waveWrap.getBoundingClientRect();
         var frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -756,18 +911,17 @@
         var x = e.clientX - r.left;
         var hs = handleStart ? handleStart.offsetLeft + handleStart.offsetWidth / 2 : 0;
         var he = handleEnd ? handleEnd.offsetLeft + handleEnd.offsetWidth / 2 : r.width;
-        if (Math.abs(x - hs) <= 12) {
+        if (Math.abs(x - hs) <= 16) {
           dragMode = "start";
           dragView = viewRange();
-        } else if (Math.abs(x - he) <= 12) {
+        } else if (Math.abs(x - he) <= 16) {
           dragMode = "end";
           dragView = viewRange();
         } else {
           dragMode = "maybe";
           dragMoved = false;
           dragStartX = e.clientX;
-          dragOrigStart = trimStart();
-          dragOrigEnd = trimEnd();
+          dragStartDisp = timeFromEvent(e);
           dragView = viewRange();
         }
         try { waveWrap.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
@@ -776,20 +930,15 @@
       waveWrap.addEventListener("pointermove", function (e) {
         if (!dragMode) return;
         if (dragMode === "start" || dragMode === "end") {
-          var sec = timeFromEvent(e);
-          if (dragMode === "start") setTrimStart(sec); else setTrimEnd(sec);
+          var src = dispToSrc(timeFromEvent(e));
+          if (dragMode === "start") setSelStart(src); else setSelEnd(src);
           return;
         }
-        if (dragMode === "maybe" && Math.abs(e.clientX - dragStartX) > 4) dragMode = "slide";
-        if (dragMode === "slide") {
+        if (dragMode === "maybe" && Math.abs(e.clientX - dragStartX) > 4) dragMode = "select";
+        if (dragMode === "select") {
           dragMoved = true;
-          var r2 = waveWrap.getBoundingClientRect();
-          var len = Math.max(0, dragOrigEnd - dragOrigStart);
-          var dspan = dragView ? Math.max(0.001, dragView[1] - dragView[0]) : len;
-          var delta = (e.clientX - dragStartX) / Math.max(1, r2.width) * dspan;
-          var ns = Math.max(0, Math.min(Math.max(0, dur() - len), dragOrigStart + delta));
-          if (trimStartInput) trimStartInput.value = ns.toFixed(2);
-          if (trimEndInput) trimEndInput.value = (ns + len).toFixed(2);
+          var dNow = timeFromEvent(e);
+          sel = [dispToSrc(Math.min(dragStartDisp, dNow)), dispToSrc(Math.max(dragStartDisp, dNow))];
           layoutWave();
           drawWave();
         }
@@ -797,11 +946,12 @@
       ["pointerup", "pointercancel"].forEach(function (ev) {
         waveWrap.addEventListener(ev, function (e) {
           if (dragMode === "maybe" && !dragMoved && ev === "pointerup") {
-            try { audio.currentTime = timeFromEvent(e); } catch (err) { /* not ready */ }
+            try { audio.currentTime = dispToSrc(timeFromEvent(e)); } catch (err) { /* not ready */ }
             updatePlayhead();
             drawWave();
           }
-          if (dragMoved || dragMode === "start" || dragMode === "end" || dragMode === "slide") {
+          if (dragMode === "select" && sel && sel[1] - sel[0] < 0.05) sel = null;
+          if (dragMoved || dragMode === "start" || dragMode === "end" || dragMode === "select") {
             zoomView = null;
             layoutWave();
             drawWave();
@@ -814,35 +964,41 @@
       var btnEnd = card.querySelector("[data-trim-end-btn]");
       var btnPlay = card.querySelector("[data-play-trim]");
       var btnReset = card.querySelector("[data-trim-reset]");
+      var btnCut = card.querySelector("[data-cut]");
+      if (btnCut) btnCut.addEventListener("click", doCut);
       if (btnStart) btnStart.addEventListener("click", function () {
         audio.pause();
-        setTrimStart(audio.currentTime || 0);
+        setSelStart(dispToSrc(srcToDisp(audio.currentTime || 0)));
         zoomView = null;
         layoutWave();
         drawWave();
       });
       if (btnEnd) btnEnd.addEventListener("click", function () {
         audio.pause();
-        setTrimEnd(audio.currentTime || 0);
+        setSelEnd(dispToSrc(srcToDisp(audio.currentTime || 0)));
         zoomView = null;
         layoutWave();
         drawWave();
       });
       if (btnPlay) btnPlay.addEventListener("click", function () {
-        try { audio.currentTime = trimStart(); } catch (e) { /* not ready */ }
+        var r = selRange();
+        playRange = [r[0], r[1]];
+        try { audio.currentTime = r[0]; } catch (e) { /* not ready */ }
         audio.play();
       });
       if (btnReset) btnReset.addEventListener("click", function () {
-        if (trimStartInput) trimStartInput.value = "0";
-        if (trimEndInput) trimEndInput.value = "";
+        segments = null;
+        sel = null;
+        playRange = null;
         zoomView = null;
+        writeSegments();
         layoutWave();
         drawWave();
       });
       var btnZoomIn = card.querySelector("[data-zoom-in]");
       var btnZoomOut = card.querySelector("[data-zoom-out]");
       if (btnZoomIn) btnZoomIn.addEventListener("click", function () {
-        var c = audio.currentTime || 0;
+        var c = srcToDisp(audio.currentTime || 0);
         var vr = viewRange();
         applyZoom(1.6, (c >= vr[0] && c <= vr[1]) ? c : null);
       });
@@ -890,8 +1046,7 @@
         setField("gate_attack", 10); setField("gate_release", 250);
         setField("fade_in_ms", 0); setField("fade_out_ms", 0); setField("speed", 1);
         ["silence_trim", "comp_enabled", "limiter_enabled", "noise_enabled", "gate_enabled"].forEach(function (n) { setCheck(n, false); });
-        if (trimStartInput) trimStartInput.value = "0";
-        if (trimEndInput) trimEndInput.value = "";
+        segments = null; sel = null; playRange = null; writeSegments();
         if (slider) {
           slider.value = 0;
           slider.dispatchEvent(new Event("input", { bubbles: true }));
@@ -945,6 +1100,13 @@
         el.checked = !!cfg.checks[name];
         el.dispatchEvent(new Event("change", { bubbles: true }));
       });
+      if (segmentsInput) {
+        try {
+          var parsedSegs = JSON.parse(segmentsInput.value || "null");
+          segments = (parsedSegs instanceof Array && parsedSegs.length) ? parsedSegs : null;
+        } catch (e) { segments = null; }
+        sel = null;
+      }
       refreshReadouts();
       applyEditPreview();
       layoutWave();
@@ -1029,8 +1191,12 @@
       var g = specCanvas.getContext("2d");
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      g.fillStyle = "rgba(255,255,255,0.14)";
-      g.fillRect(0, h - 1, w, 1);
+      var bars = 48, bw = w / bars;
+      for (var i = 0; i < bars; i++) {
+        var bh = Math.max(2, h * (0.10 + 0.07 * Math.abs(Math.sin(i * 1.7))));
+        g.fillStyle = "rgba(110,180,90,0.35)";
+        g.fillRect(i * bw + 0.6, h - bh, Math.max(1.5, bw - 1.2), bh);
+      }
     }
     function fmtClock(sec) {
       if (!isFinite(sec) || sec < 0) sec = 0;
@@ -1040,19 +1206,14 @@
     }
     function updateTimeReadout() {
       if (!timeReadout) return;
-      timeReadout.textContent = fmtClock(audio.currentTime || 0) + " / " + fmtClock(dur());
+      timeReadout.textContent = fmtClock(srcToDisp(audio.currentTime || 0)) + " / " + fmtClock(keptDur() || dur());
     }
     function tick() {
       if (!analyser || audio.paused || audio.ended) return;
       // Loop enforcement on every animation frame — the timeupdate
       // handler alone fires too rarely (and misses full-length loops,
       // where the clip ends before a timeupdate can seek back).
-      if (loopTrim && loopTrim.checked) {
-        var loopEnd = trimEnd(), loopStart = trimStart();
-        if (loopEnd > loopStart && audio.currentTime >= loopEnd - 0.03) {
-          try { audio.currentTime = loopStart; } catch (e) { /* seek not ready */ }
-        }
-      }
+      enforcePlayback();
       var data = new Uint8Array(analyser.fftSize);
       analyser.getByteTimeDomainData(data);
       var peak = 0;
@@ -1111,14 +1272,7 @@
       updatePlayhead();
       updateTimeReadout();
       drawWave();
-      var te = trimEnd();
-      if (te > 0 && audio.currentTime >= te) {
-        if (loopTrim && loopTrim.checked && te > trimStart()) {
-          try { audio.currentTime = trimStart(); } catch (e) { audio.pause(); }
-        } else {
-          audio.pause();
-        }
-      }
+      enforcePlayback();
     });
     audio.addEventListener("loadedmetadata", function () {
       layoutWave();
@@ -1128,9 +1282,11 @@
     audio.addEventListener("play", function () {
       ensureWave();
       if (playToggle) playToggle.innerHTML = "&#10074;&#10074; Pause";
-      var ts = trimStart();
-      if (ts > 0.05 && audio.currentTime < ts) {
-        try { audio.currentTime = ts; } catch (e) { /* metadata not ready yet */ }
+      if (!inKept(audio.currentTime || 0)) {
+        var ns = nextSegStart(audio.currentTime || 0);
+        if (ns !== null) {
+          try { audio.currentTime = ns; } catch (e) { /* metadata not ready yet */ }
+        }
       }
       if (ensureGraph()) {
         if (sharedCtx.state === "suspended") sharedCtx.resume();
@@ -1144,15 +1300,15 @@
       if (audio.paused) { audio.play(); } else { audio.pause(); }
     });
     if (restartBtn) restartBtn.addEventListener("click", function () {
-      try { audio.currentTime = trimStart(); } catch (e) { /* not ready */ }
+      try { audio.currentTime = loopStartSrc(); } catch (e) { /* not ready */ }
       audio.play();
     });
     audio.addEventListener("pause", resetMeter);
     audio.addEventListener("ended", resetMeter);
     audio.addEventListener("ended", function () {
       // Full-length loop: the clip ended before any seek-back could run.
-      if (loopTrim && loopTrim.checked && trimEnd() > trimStart()) {
-        try { audio.currentTime = trimStart(); } catch (e) { /* not ready */ }
+      if (loopTrim && loopTrim.checked && loopEndSrc() > loopStartSrc()) {
+        try { audio.currentTime = loopStartSrc(); } catch (e) { /* not ready */ }
         var _p = audio.play();
         if (_p && _p.catch) _p.catch(function () { /* interrupted */ });
       }
